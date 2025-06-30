@@ -65,21 +65,26 @@ public class LLMDc extends AbstractLLMDc {
     private static class ModelAggregation {
         private final String modelId;
         private final String aiSystem;
+        private final String service;
         private long deltaInputTokens;
         private long deltaOutputTokens;
         private long deltaDuration;
         private long deltaRequestCount;
         private long maxDurationSoFar;
         
-        public ModelAggregation(String modelId, String aiSystem) {
+        public ModelAggregation(String modelId, String aiSystem, String service) {
             this.modelId = modelId;
             this.aiSystem = aiSystem;
+            this.service = service;
         }
         public String getModelId() {
             return modelId;
         }
         public String getAiSystem() {
             return aiSystem;
+        }
+        public String getService() {
+            return service;
         }
         public long getDeltaInputTokens() {
             return deltaInputTokens;
@@ -213,12 +218,13 @@ public class LLMDc extends AbstractLLMDc {
         int divisor = Boolean.TRUE.equals(otelAgentlessMode) ? 1 : otelPollInterval;
         processModelMetrics(divisor);
         logger.info("-----------------------------------------");
-        processServiceMetrics(divisor);
+        //processServiceMetrics(divisor);
         logger.info("-----------------------------------------");
     }
 
     private void updateModelAggregation(OtelMetric metric, Map<String, ModelAggregation> modelAggrMap) {
-        ModelAggregation modelAggr = modelAggrMap.computeIfAbsent(metric.getModelId(), k -> new ModelAggregation(k, metric.getAiSystem()));
+        ModelAggregation modelAggr = modelAggrMap.computeIfAbsent(metric.getKey(),
+                k -> new ModelAggregation(metric.getModelId(), metric.getAiSystem(), metric.getServiceName()));
         modelAggr.addDeltaInputTokens(metric.getDeltaInputTokens());
         modelAggr.addDeltaOutputTokens(metric.getDeltaOutputTokens());
         modelAggr.addDeltaDuration(metric.getDeltaDuration());
@@ -275,9 +281,10 @@ public class LLMDc extends AbstractLLMDc {
 
             Map<String, Object> attributes = new HashMap<>();
             String replacedId = modelId.replace(".", "/");
-            String modelIdExt = aiSystem + ":" + replacedId;
-            attributes.put("model_id", modelIdExt);
+            String modelIdExt = String.join(":", aiSystem, replacedId, aggr.getService());
+            attributes.put("model_id", String.join(":", aiSystem, replacedId));
             attributes.put("ai_system", aiSystem);
+            attributes.put("service_name", aggr.getService());
             getRawMetric(LLM_STATUS_NAME).setValue(1);
             getRawMetric(LLM_DURATION_NAME).getDataPoint(modelIdExt).setValue(avgDurationPerReq, attributes);
             getRawMetric(LLM_DURATION_MAX_NAME).getDataPoint(modelIdExt).setValue(maxDurationSoFar, attributes);

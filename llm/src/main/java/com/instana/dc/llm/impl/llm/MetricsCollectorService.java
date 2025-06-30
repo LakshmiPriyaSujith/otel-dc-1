@@ -32,6 +32,7 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
     private Object mutex = new Object();
 
     public class OtelMetric {
+        private String key;
         private String modelId;
         private String serviceName;
         private double inputTokenSum;
@@ -50,6 +51,7 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
         public OtelMetric() {}
 
         public OtelMetric(OtelMetric other) {
+            this.key = other.key;
             this.modelId = other.modelId;
             this.serviceName = other.serviceName;
             this.inputTokenSum = other.inputTokenSum;
@@ -68,6 +70,13 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
 
         public String getModelId() {
             return modelId;
+        }
+
+        public String getKey() {
+            return key;
+        }
+        public void setKey(String key) {
+            this.key = key;
         }
 
         public String getServiceName() {
@@ -207,6 +216,7 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
             ExportMetricsServiceRequest request,
             StreamObserver<ExportMetricsServiceResponse> responseObserver) {
 
+        System.out.println(request);
         if (System.getenv(OTEL_EXPORTER_OTLP_HEADERS) == null) {
             HttpRequest httpRequest = RequestContext.current().request();
             RequestHeaders headers = httpRequest!=null ? httpRequest.headers() : null;
@@ -313,6 +323,7 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
                 if (otelMetric == null ) {
                     otelMetric = new OtelMetric();
                     exportMetrics.put(modelKey, otelMetric);
+                    otelMetric.setKey(modelKey);
                     otelMetric.setModelId(modelId);
                     otelMetric.setAiSystem(aiSystem);
                     otelMetric.setServiceName(serviceName);
@@ -380,6 +391,7 @@ class MetricsCollectorService extends MetricsServiceGrpc.MetricsServiceImplBase 
                 if (otelMetric == null ) {
                     otelMetric = new OtelMetric();
                     exportMetrics.put(modelKey, otelMetric);
+                    otelMetric.setKey(modelKey);
                     otelMetric.setModelId(modelId);
                     otelMetric.setAiSystem(aiSystem);
                     otelMetric.setServiceName(serviceName);
